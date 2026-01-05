@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full Function Attendance System</title>
+    <style>
+        /* --- COLOR PALETTE ---
+        Base: #1a1a1a (Dark)
+        Accent 1 (Header/Buttons): #ffc107 (Bright Yellow)
+        Accent 2 (Table/Schedule): #007bff (Deep Blue)
+        Content Background: #ffffff (White)
+        Text: #212529 (Dark Text)
+        ----------------------- */
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #1a1a1a; 
+            background-image: repeating-linear-gradient(
+                45deg, 
+                #101010, 
+                #101010 10px, 
+                #1a1a1a 10px, 
+                #1a1a1a 20px
+            );
+            background-attachment: fixed;
+            color: #212529;
+        }
+
+        h1 {
+            color: #ffffff;
+            text-align: center;
+            padding-top: 15px;
+            font-size: 1.5em;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 20px auto;
+            background: #ffffff; 
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        /* --- EXTERIOR RIDERS HEADING WITH MOTOR ANIMATION --- */
+        #main-heading {
+             background-color: #ffc107;
+             color: #212529;
+             padding: 15px; 
+             border-radius: 8px;
+             text-align: center;
+             margin-bottom: 25px;
+             font-size: 2.2em; 
+             font-weight: 900; 
+             letter-spacing: 3px;
+             text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+             position: relative; /* Para sa motor placement */
+             overflow: hidden;    /* Para hindi lumabas ang motor sa box */
+             display: flex;
+             align-items: center;
+             justify-content: center;
+        }
+
+        .motor-sticker {
+            position: absolute;
+            left: -50px;
+            font-size: 40px;
+            animation: moveMotor 6s linear infinite;
+            z-index: 1;
+        }
+
+        /* Galaw ng Motor: Takbo sa kanan, lilingon, takbo sa kaliwa */
+        @keyframes moveMotor {
+            0% { left: -50px; transform: scaleX(1); }
+            45% { left: 85%; transform: scaleX(1); }
+            50% { left: 85%; transform: scaleX(-1); }
+            95% { left: 5%; transform: scaleX(-1); }
+            100% { left: -50px; transform: scaleX(1); }
+        }
+        
+        /* Form/Section Styles */
+        .form-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f8f8f8;
+        }
+        .form-section input[type="text"], .form-section input[type="date"], #date-selector, #destination-search {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            width: 250px; 
+            box-sizing: border-box;
+        }
+        .form-section button {
+            background-color: #ffc107;
+            color: #212529;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .form-section button:hover {
+            background-color: #e0a800;
+        }
+        
+        .selector-section {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            background-color: #e9ecef;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .selector-section label {
+            font-weight: bold;
+            color: #007bff;
+            margin-right: 10px;
+        }
+
+        /* Table Styles */
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+        .attendance-table th, .attendance-table td {
+            border: 1px solid #dee2e6;
+            padding: 12px;
+            text-align: center;
+        }
+        .attendance-table th {
+            background-color: #007bff;
+            color: white;
+            font-size: 1em;
+            text-transform: uppercase;
+        }
+        .attendance-table tr:nth-child(even) {
+            background-color: #f4f4f4;
+        }
+        .attendance-table td:nth-child(2) {
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        /* Action Buttons */
+        .action-btn {
+            padding: 8px 15px;
+            margin: 2px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .present-btn { background-color: #28a745; color: white; }
+        .absent-btn { background-color: #dc3545; color: white; }
+        .reset-btn { background-color: #6c757d; color: white; }
+        .present-btn:hover:not(:disabled) { background-color: #218838; }
+        .absent-btn:hover:not(:disabled) { background-color: #c82333; }
+
+        /* Schedule Tags */
+        #schedule-list {
+            margin-top: 15px;
+            font-size: 0.9em;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .schedule-tag {
+            background-color: #007bff;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .schedule-tag.selected {
+            background-color: #28a745;
+            font-weight: bold;
+        }
+        .remove-schedule {
+            margin-left: 5px;
+            color: #ffffff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>FULL FUNCTION ATTENDANCE SYSTEM</h1>
+        
+        <div id="main-heading">
+            <span class="motor-sticker">🏍️</span>
+            EXTERIOR RIDERS
+        </div>
+
+        <div id="add-schedule-form" class="form-section">
+            <h3>BOOK A DATE (Schedule)</h3>
+            <input type="date" id="new-schedule-date">
+            <button onclick="addScheduleDate()">SAVE DATE</button>
+            <div id="schedule-list"></div>
+        </div>
+
+        <div class="selector-section">
+            <div>
+                <label for="date-selector">CURRENT MARKING DATE:</label>
+                <input type="date" id="date-selector" onchange="manualChangeDate()">
+            </div>
+            <div>
+                <label for="destination-search">DESTINATION (Search/Select):</label>
+                <input list="destinations" id="destination-search" placeholder="I-type o pumili ng lungsod/bayan...">
+                <datalist id="destinations"></datalist>
+            </div>
+        </div>
+
+        <div id="add-person-form" class="form-section">
+            <h3>ADD NEW RIDER</h3> 
+            <input type="text" id="new-name" placeholder="Name (e.g., Jose Rizal)">
+            <button onclick="addPerson()">ADD RIDERS</button>
+        </div>
+
+        <table class="attendance-table">
+            <thead>
+                <tr>
+                    <th>COUNT</th>
+                    <th>NAME</th>
+                    <th id="date-header">STATUS</th>
+                    <th>DESTINATION/LOCATION (P)</th> 
+                    <th>DAYS (P)</th>
+                    <th>MARKING</th>
+                </tr>
+            </thead>
+            <tbody id="attendance-body"></tbody>
+        </table>
+
+        <br>
+        <button class="action-btn reset-btn" onclick="resetTodayAttendance()">RESET STATUS FOR SELECTED DATE</button>
+        <button class="action-btn reset-btn" onclick="clearAllData()">CLEAR ALL DATA</button>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'fullAttendanceData';
+        const SCHEDULE_KEY = 'attendanceScheduleDates'; 
+        let attendanceData = [];
+        let scheduledDates = []; 
+        let selectedDateKey; 
+
+        const DEFAULT_DESTINATIONS = [
+            "CALOOCAN CITY", "LAS PIÑAS CITY", "MAKATI CITY", "MANILA CITY", "QUEZON CITY", "TAGUIG CITY",
+            "CAVITE - BACOOR CITY", "CAVITE - TAGAYTAY CITY", "CAVITE - SILANG", "BATANGAS - LIPA CITY",
+            "LAGUNA - CALAMBA CITY", "LAGUNA - STA. ROSA", "RIZAL - ANTIPOLO CITY"
+        ];
+        
+        const DEFAULT_RIDERS = [
+            { id: 1, name: "DANIER B. ANIJAS", attendance: {} },
+            { id: 2, name: "JAMES KENNETH D. TAMPADONG", attendance: {} },
+            { id: 3, name: "PATRICK DAVID .. COJO", attendance: {} },
+            { id: 4, name: "JONATHAN V. ASPREC", attendance: {} },
+            { id: 5, name: "DARYL BHONG .. SILVA", attendance: {} },
+            { id: 6, name: "EDWIN C. CAMINO", attendance: {} },
+            { id: 7, name: "DRONDOLF F. YAP", attendance: {} },
+            { id: 8, name: "NORIEL A. LANCION", attendance: {} },
+            { id: 9, name: "CHARLEMAGNE C. SABANGAN", attendance: {} },
+            { id: 10, name: "DHAN CARLO V. FERNANDO", attendance: {} },
+            { id: 11, name: "JORENNEL B. TALAGA", attendance: {} },
+            { id: 12, name: "ANGELO S. MABUTI", attendance: {} },
+            { id: 13, name: "MARK JANN C. ILAN", attendance: {} },
+            { id: 14, name: "CEDNIE I. NAGA", attendance: {} },
+            { id: 15, name: "CHRISTOPHER R. CAMINGAY", attendance: {} },
+            { id: 16, name: "JERICO B. DARANTINAO", attendance: {} },
+            { id: 17, name: "ZEDRICK S. TALIGON", attendance: {} },
+            { id: 18, name: "JEFFERSON VON A. SAGUN", attendance: {} },
+            { id: 19, name: "MARK GREGOR P. TAMBAL", attendance: {} },
+            { id: 20, name: "MARVIN .. BAUTISTA", attendance: {} },
+            { id: 21, name: "ALDRIN R. ARDINA", attendance: {} },
+            { id: 22, name: "IVAN ROY D. ASIA", attendance: {} },
+            { id: 23, name: "NIKKO A. ALIANZA", attendance: {} },
+            { id: 24, name: "JHON VENIDICK C. GRACILLA", attendance: {} },
+            { id: 25, name: "RALF ANTHONY B. BRISTOL", attendance: {} }
+        ];
+
+        function getTodayKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            attendanceData = savedData ? JSON.parse(savedData) : DEFAULT_RIDERS;
+            loadScheduledDates(); 
+            populateDestinationDatalist(); 
+            renderTable();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(attendanceData));
+        }
+
+        function loadScheduledDates() {
+            const savedDates = localStorage.getItem(SCHEDULE_KEY);
+            if (savedDates) scheduledDates = JSON.parse(savedDates).sort();
+        }
+
+        function saveScheduledDates() {
+            localStorage.setItem(SCHEDULE_KEY, JSON.stringify(scheduledDates.sort()));
+        }
+
+        function populateDestinationDatalist() {
+            const datalist = document.getElementById('destinations');
+            datalist.innerHTML = DEFAULT_DESTINATIONS.map(d => `<option value="${d}">`).join('');
+        }
+
+        function addScheduleDate() {
+            const dateInput = document.getElementById('new-schedule-date');
+            const newDate = dateInput.value;
+            if (!newDate) return alert("Select a date.");
+            if (!scheduledDates.includes(newDate)) {
+                scheduledDates.push(newDate);
+                saveScheduledDates();
+                renderScheduleTags();
+                selectDateTag(newDate);
+            }
+        }
+
+        function renderScheduleTags() {
+            const listDiv = document.getElementById('schedule-list');
+            listDiv.innerHTML = scheduledDates.map(date => `
+                <span class="schedule-tag ${date === selectedDateKey ? 'selected' : ''}" onclick="selectDateTag('${date}')">
+                    ${date} <span class="remove-schedule" onclick="event.stopPropagation(); removeScheduleDate('${date}')">x</span>
+                </span>
+            `).join('');
+        }
+
+        function selectDateTag(dateKey) {
+            selectedDateKey = dateKey;
+            document.getElementById('date-selector').value = dateKey;
+            renderTable();
+            renderScheduleTags();
+        }
+
+        function removeScheduleDate(dateToRemove) {
+            if(confirm("Remove this date?")) {
+                scheduledDates = scheduledDates.filter(d => d !== dateToRemove);
+                saveScheduledDates();
+                renderScheduleTags();
+                if (selectedDateKey === dateToRemove) initializeDate();
+            }
+        }
+
+        function renderTable() {
+            const body = document.getElementById('attendance-body');
+            body.innerHTML = '';
+            document.getElementById('date-header').textContent = selectedDateKey ? `STATUS (${selectedDateKey})` : "STATUS (Select Date)";
+
+            attendanceData.forEach((person) => {
+                const record = person.attendance[selectedDateKey];
+                const totalP = Object.values(person.attendance).filter(a => a.status === 'P').length;
+                const row = body.insertRow();
+                row.innerHTML = `
+                    <td>${person.id}</td>
+                    <td>${person.name}</td>
+                    <td>${record ? record.status : '-'}</td>
+                    <td>${record ? record.destination : '-'}</td>
+                    <td>${totalP}</td>
+                    <td>
+                        <button class="action-btn present-btn" ${!selectedDateKey || record ? 'disabled' : ''} onclick="markPresent(${person.id})">P</button>
+                        <button class="action-btn absent-btn" ${!selectedDateKey || record ? 'disabled' : ''} onclick="markAttendance(${person.id}, 'A', '-')">A</button>
+                    </td>
+                `;
+            });
+        }
+
+        function markPresent(id) {
+            const dest = document.getElementById('destination-search').value.trim().toUpperCase();
+            if (!dest) return alert("Type a destination first!");
+            markAttendance(id, 'P', dest);
+        }
+
+        function markAttendance(id, status, dest) {
+            const person = attendanceData.find(p => p.id === id);
+            person.attendance[selectedDateKey] = { status, destination: dest };
+            saveData();
+            renderTable();
+        }
+
+        function manualChangeDate() {
+            selectedDateKey = document.getElementById('date-selector').value;
+            renderTable();
+            renderScheduleTags();
+        }
+
+        function initializeDate() {
+            selectedDateKey = scheduledDates[0] || getTodayKey();
+            document.getElementById('date-selector').value = selectedDateKey;
+            renderTable();
+            renderScheduleTags();
+        }
+
+        function addPerson() {
+            const nameInput = document.getElementById('new-name');
+            if (!nameInput.value.trim()) return;
+            attendanceData.push({
+                id: attendanceData.length + 1,
+                name: nameInput.value.trim().toUpperCase(),
+                attendance: {}
+            });
+            nameInput.value = '';
+            saveData();
+            renderTable();
+        }
+
+        function resetTodayAttendance() {
+            if (!selectedDateKey || !confirm("Reset this day?")) return;
+            attendanceData.forEach(p => delete p.attendance[selectedDateKey]);
+            saveData();
+            renderTable();
+        }
+
+        function clearAllData() {
+            if (!confirm("Delete everything?")) return;
+            localStorage.clear();
+            location.reload();
+        }
+
+        loadData();
+        initializeDate();
+    </script>
+
+</body>
+</html>s
